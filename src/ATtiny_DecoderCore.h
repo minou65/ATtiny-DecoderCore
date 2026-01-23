@@ -24,7 +24,7 @@
 #include <EEPROM.h>
 #pragma GCC diagnostic pop
 
-#if SOUND_DECODER == 1
+#if SOUND_FEATURE == 1
 #include "SoundControl.h"
 #endif // SOUND_FEATURE
 

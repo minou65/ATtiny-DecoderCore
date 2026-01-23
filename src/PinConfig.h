@@ -21,7 +21,7 @@
 
 #define NUM_OUTPUTS 5
 
-#if SOUND_DECODER == 1
+#if SOUND_FEATURE == 1
 #define RX_PIN 10
 #define TX_PIN 11
 #endif // SOUND_FEATURE
@@ -47,7 +47,7 @@
 
 #define DCC_ACK_PIN     LED_PIN_FWD
 
-#if SOUND_DECODER == 1
+#if SOUND_FEATURE == 1
 
 #define RX_PIN 3
 #define TX_PIN 4

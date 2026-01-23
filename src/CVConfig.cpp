@@ -73,38 +73,38 @@ const CVPair FactoryDefaultCVs[] = {
     {CV_AUX3_DIR, DIR_BIT_BOTH + 1},
 #endif // CAR_DECODER == 1
 
-#if SOUND_DECODER == 0
+#if SOUND_FEATURE == 0
     {CV_AUX4_DIR, DIR_BIT_BOTH},
     {CV_AUX5_DIR, DIR_BIT_BOTH},
-#endif // SOUND_DECODER == 0
+#endif // SOUND_FEATURE == 0
 
     {CV_AUX1_MODE, 1},
     {CV_AUX2_MODE, 1},
     {CV_AUX3_MODE, 3},
 
 
-#if SOUND_DECODER == 0
+#if SOUND_FEATURE == 0
     {CV_AUX4_MODE, 2},
     {CV_AUX5_MODE, 2},
-#endif // SOUND_DECODER == 0
+#endif // SOUND_FEATURE == 0
 
     {CV_AUX1_TIME_ON, 100},
     {CV_AUX2_TIME_ON, 100},
     {CV_AUX3_TIME_ON, 100},
 
-#if SOUND_DECODER == 0
+#if SOUND_FEATURE == 0
     {CV_AUX4_TIME_ON, 100},
     {CV_AUX5_TIME_ON, 100},
-#endif // SOUND_DECODER == 0
+#endif // SOUND_FEATURE == 0
 
     {CV_AUX1_TIME_OFF, 100},
     {CV_AUX2_TIME_OFF, 100},
     {CV_AUX3_TIME_OFF, 100},
 
-#if SOUND_DECODER == 0
+#if SOUND_FEATURE == 0
     {CV_AUX4_TIME_OFF, 100},
     {CV_AUX5_TIME_OFF, 100},
-#endif // SOUND_DECODER == 0
+#endif // SOUND_FEATURE == 0
 
     {CV_AUX1_BRIGHTNESS, 255},
     {CV_AUX2_BRIGHTNESS, 255},
@@ -113,16 +113,16 @@ const CVPair FactoryDefaultCVs[] = {
     {CV_AUX2_AUTO_OFF, 0},
     {CV_AUX3_AUTO_OFF, 100},
 
-#if SOUND_DECODER == 0
+#if SOUND_FEATURE == 0
     {CV_AUX4_AUTO_OFF, 0},
     {CV_AUX5_AUTO_OFF, 0},
-#endif // SOUND_DECODER == 0
+#endif // SOUND_FEATURE == 0
 
     {CV_AUX_Save, 0},
     {CV_ALLWAYS_ON, 0 },    // Aux1 = 1, Aux2 = 2, Aux3 = 4, Aux4 = 8, Aux5 = 16
 
 
-#if SOUND_DECODER == 1
+#if SOUND_FEATURE == 1
     {CV_SND_VOLUME, 10},
     {CV_SND_EQ,  DFPLAYER_EQ_NORMAL},
 
@@ -159,7 +159,7 @@ const CVPair FactoryDefaultCVs[] = {
     {CV_SND_FN_ASSIGNMENT_BASE + 27, 0},
     {CV_SND_FN_ASSIGNMENT_BASE + 28, 0},
 
-#endif // SOUND_DECODER == 1
+#endif // SOUND_FEATURE == 1
 
 
     {CV_AUX_State, 0}

@@ -1,5 +1,5 @@
 
-#if SOUND_DECODER == 1
+#if SOUND_FEATURE == 1
 
 #include "SoundControl.h"
 
@@ -85,4 +85,4 @@ void loopSound() {
     }
 }
 
-#endif // SOUND_DECODER == 1
+#endif // SOUND_FEATURE == 1

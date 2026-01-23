@@ -64,7 +64,7 @@ void notifyCVChange(uint16_t CV, uint8_t Value) {
         vHigh = Value;
         break;
 
-#if SOUND_DECODER == 1
+#if SOUND_FEATURE == 1
     case CV_SND_VOLUME:
         uint8_t volume = Dcc.getCV(CV_SND_VOLUME);
         if (volume > 30)
@@ -79,7 +79,7 @@ void notifyCVChange(uint16_t CV, uint8_t Value) {
         myDFPlayer.EQ(eq);
         break;
 
-#endif // SOUND_DECODER == 1
+#endif // SOUND_FEATURE == 1
 
     case CV_Reset:
         if (Value == 8) {

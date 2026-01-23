@@ -28,10 +28,10 @@ struct CVPair {
 
 #define NUM_OUTPUTS 5
 
-#if SOUND_DECODER == 1
+#if SOUND_FEATURE == 1
 #define RX_PIN 10
 #define TX_PIN 11
-#endif // SOUND_DECODER == 1
+#endif // SOUND_FEATURE == 1
 
 #elif defined(__AVR_ATtiny85__)
 // This section defines the Arduino ATTiny85 Pins to use 
@@ -53,7 +53,7 @@ struct CVPair {
 
 #define DCC_ACK_PIN     LED_PIN_FWD
 
-#if SOUND_DECODER == 1
+#if SOUND_FEATURE == 1
 
 #define RX_PIN 3
 #define TX_PIN 4
@@ -66,7 +66,7 @@ struct CVPair {
 
 #define NUM_OUTPUTS 4
 
-#endif // SOUND_DECODER == 1
+#endif // SOUND_FEATURE == 1
 
 #else
 #error "Unsupported CPU, you need to add another configuration section for your CPU"
@@ -100,37 +100,37 @@ struct CVPair {
 #define CV_AUX2_DIR 62
 #define CV_AUX3_DIR 63
 
-#if SOUND_DECODER == 0
+#if SOUND_FEATURE == 0
 #define CV_AUX4_DIR 64
 #define CV_AUX5_DIR 65
-#endif // SOUND_DECODER == 0
+#endif // SOUND_FEATURE == 0
 
 #define CV_AUX1_MODE 66
 #define CV_AUX2_MODE 67
 #define CV_AUX3_MODE 68
 
-#if SOUND_DECODER == 0
+#if SOUND_FEATURE == 0
 #define CV_AUX4_MODE 69
 #define CV_AUX5_MODE 70
-#endif // SOUND_DECODER == 0
+#endif // SOUND_FEATURE == 0
 
 #define CV_AUX1_TIME_ON 71
 #define CV_AUX2_TIME_ON 72
 #define CV_AUX3_TIME_ON 73
 
-#if SOUND_DECODER == 0
+#if SOUND_FEATURE == 0
 #define CV_AUX4_TIME_ON 74
 #define CV_AUX5_TIME_ON 75
-#endif // SOUND_DECODER == 0
+#endif // SOUND_FEATURE == 0
 
 #define CV_AUX1_TIME_OFF 76
 #define CV_AUX2_TIME_OFF 77
 #define CV_AUX3_TIME_OFF 78
 
-#if SOUND_DECODER == 0
+#if SOUND_FEATURE == 0
 #define CV_AUX4_TIME_OFF 79
 #define CV_AUX5_TIME_OFF 80
-#endif // SOUND_DECODER == 0
+#endif // SOUND_FEATURE == 0
 
 #define CV_AUX1_BRIGHTNESS  81
 #define CV_AUX2_BRIGHTNESS  82
@@ -139,21 +139,21 @@ struct CVPair {
 #define CV_AUX2_AUTO_OFF 87
 #define CV_AUX3_AUTO_OFF 88
 
-#if SOUND_DECODER == 0
+#if SOUND_FEATURE == 0
 #define CV_AUX4_AUTO_OFF 89
 #define CV_AUX5_AUTO_OFF 90
-#endif // SOUND_DECODER == 0
+#endif // SOUND_FEATURE == 0
 
 #define CV_AUX_Save     122
 #define CV_AUX_State    255
 
 #define CV_ALLWAYS_ON   123
 
-#if SOUND_DECODER == 1
+#if SOUND_FEATURE == 1
 #define CV_SND_VOLUME   125 // Sound volume CV
 #define CV_SND_EQ       126 // Sound EQ CV
 #define CV_SND_FN_ASSIGNMENT_BASE 130 // Base address for sound function assignment
-#endif // SOUND_DECODER == 1
+#endif // SOUND_FEATURE == 1
 
 // External declaration of the default CV values array
 extern const CVPair FactoryDefaultCVs[];
