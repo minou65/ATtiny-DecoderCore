@@ -3,8 +3,14 @@
 #ifndef _CVCONFIG_h
 #define _CVCONFIG_h
 
+#include "DecoderCoreConfig.h"
+
 #include <NmraDcc.h>
 #include <Arduino.h>
+
+#if SOUND_FEATURE == 1
+#include <DFRobotDFPlayerMini.h>
+#endif // SOUND_FEATURE == 1
 
 // Structure for CV Values Table
 struct CVPair {

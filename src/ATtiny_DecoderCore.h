@@ -14,6 +14,7 @@
 	#include "WProgram.h"
 #endif
 
+#include "DecoderCoreConfig.h"
 #include "LEDControl.h"
 #include "DccControl.h"
 #include "CVConfig.h"
@@ -29,7 +30,6 @@
 #endif // SOUND_FEATURE
 
 #if CAR_DECODER == 1 // cDecoder
-
 #endif // CAR_DECODER
 
 #if FUNC_DECODER == 1 // fDecoder

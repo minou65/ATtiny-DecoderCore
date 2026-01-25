@@ -1,3 +1,5 @@
+#include "DecoderCoreConfig.h"
+#include <Arduino.h>
 
 #if SOUND_FEATURE == 1
 
@@ -18,6 +20,70 @@ uint8_t newSound = 0;
 
 SoftwareSerial mySoftwareSerial(RX_PIN, TX_PIN); // RX, TX
 DFRobotDFPlayerMini myDFPlayer;
+
+void SetFuncStateSound(uint8_t Func, uint8_t state) {
+#ifdef DEBUG_FUNCTIONS
+    Serial.print("SetFuncState: Func: ");
+    Serial.print(Func, DEC);
+    Serial.print("  State: ");
+    Serial.println(state, DEC);
+#endif
+
+    uint8_t value_ = Dcc.getCV(CV_AUX_FN_ASSIGNMENT_BASE + Func);
+    uint8_t sound_ = Dcc.getCV(CV_SND_FN_ASSIGNMENT_BASE + Func);
+
+    switch (sound_) {
+    case 0: // do nothing
+        break;
+
+    case 250:   // Mute, unmute
+        if (state) {
+            newVolume = 0;
+        }
+        else {
+            newVolume = Dcc.getCV(CV_SND_VOLUME);
+        }
+        break;
+    case 251:   // Volume up
+        if ((lastVolume == newVolume) && (state)) {
+            newVolume++;
+            if (newVolume > 30)
+                newVolume = 30;
+        }
+        break;
+    case 252:   // Volume down
+        if ((lastVolume == newVolume) && (state)) {
+            newVolume--;
+            if (newVolume < 1)
+                newVolume = 1;
+        }
+        break;
+    default: // Play sound
+        if ((state) && (lastSound != value_))
+            newSound = value_;
+
+    }
+}
+
+void notifyCVChangeSound(uint16_t CV, uint8_t Value) {
+    switch (CV) {
+        // case CV_MANUFACTURER_ID:
+        // break;
+    case CV_SND_VOLUME:
+        uint8_t volume_ = Dcc.getCV(CV_SND_VOLUME);
+        if (volume_ > 30)
+            volume_ = 30;
+        myDFPlayer.volume(volume_);  //Set volume value (0~30).
+        break;
+
+    case CV_SND_EQ:
+        uint8_t eq_ = Dcc.getCV(CV_SND_EQ);
+        if (eq_ > 5)
+            eq_ = 5;
+        myDFPlayer.EQ(eq_);
+        break;
+    }
+}
 
 void setupSound() {
     mySoftwareSerial.begin(9600);
@@ -46,16 +112,16 @@ void setupSound() {
     myDFPlayer.setTimeOut(500); //Set serial communictaion time out 500ms
 
     // set volume
-    uint8_t volume = Dcc.getCV(CV_SND_VOLUME);
-    if (volume > 30)
-        volume = 30;
-    myDFPlayer.volume(volume);  //Set volume value (0~30).
+    uint8_t volume_ = Dcc.getCV(CV_SND_VOLUME);
+    if (volume_ > 30)
+        volume_ = 30;
+    myDFPlayer.volume(volume_);  //Set volume value (0~30).
 
     // set EQ
-    uint8_t eq = Dcc.getCV(CV_SND_EQ);
-    if (eq > 5)
-        eq = 5;
-    myDFPlayer.EQ(eq);
+    uint8_t eq_ = Dcc.getCV(CV_SND_EQ);
+    if (eq_ > 5)
+        eq_ = 5;
+    myDFPlayer.EQ(eq_);
 
     //----Set device we use SD as default----
     myDFPlayer.outputDevice(DFPLAYER_DEVICE_SD);
@@ -85,4 +151,23 @@ void loopSound() {
     }
 }
 
+
+#else
+
+void setupSound() {
+    // Sound feature disabled
+}
+
+void loopSound() {
+    // Sound feature disabled
+}
+
+void SetFuncStateSound(uint8_t Func, uint8_t state){
+    // Sound feature disabled
+}
+
+void notifyCVChangeSound(uint16_t CV, uint8_t Value){
+    // Sound feature disabled
+}
+    
 #endif // SOUND_FEATURE == 1

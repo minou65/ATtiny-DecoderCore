@@ -3,6 +3,7 @@
 #ifndef _DCCCONTROL_h
 #define _DCCCONTROL_h
 
+#include "DecoderCoreConfig.h"
 #include <NmraDcc.h>
 #include <Arduino.h>
 

@@ -3,6 +3,7 @@
 #ifndef _LEDCONTROL_h
 #define _LEDCONTROL_h
 
+#include "DecoderCoreConfig.h"
 #include <Arduino.h>
 
 #define DIR_BIT_FWD	0

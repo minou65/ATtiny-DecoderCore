@@ -1,4 +1,5 @@
 #include "CVConfig.h"
+#include "DecoderCoreConfig.h"
 
 // Default CV Values Table
 const CVPair FactoryDefaultCVs[] = {

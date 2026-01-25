@@ -1,5 +1,6 @@
-#include "DccControl.h"
 
+#include "DccControl.h"
+#include "DecoderCoreConfig.h"
 #include "ATtiny_DecoderCore.h"
 
 // Include default pin configuration (can be overridden by project PinConfig.h)
@@ -45,9 +46,13 @@ uint8_t currentDCCInterval = 100;
 
 // This call-back function is called when a CV Value changes so we can update CVs we're using
 void notifyCVChange(uint16_t CV, uint8_t Value) {
+#if SOUND_FEATURE == 1
+	notifyCVChangeSound(CV, Value);
+#endif // SOUND_FEATURE == 1
+
     switch (CV) {
         // case CV_MANUFACTURER_ID:
-        break;
+        //break;
 
     case CV_VERSION_ID:
         break;
@@ -65,24 +70,6 @@ void notifyCVChange(uint16_t CV, uint8_t Value) {
     case CV_VHIGH:
         vHigh = Value;
         break;
-
-#if SOUND_FEATURE == 1
-    case CV_SND_VOLUME:
-        uint8_t volume_ = Dcc.getCV(CV_SND_VOLUME);
-        if (volume_ > 30)
-            volume_ = 30;
-        myDFPlayer.volume(volume_);  //Set volume value (0~30).
-        break;
-
-    case CV_SND_EQ:
-        uint8_t eq_ = Dcc.getCV(CV_SND_EQ);
-        if (eq_ > 5)
-            eq_ = 5;
-        myDFPlayer.EQ(eq_);
-        break;
-
-#endif // SOUND_FEATURE == 1
-
     case CV_Reset:
         if (Value == 8) {
             notifyCVResetFactoryDefault();
@@ -290,6 +277,10 @@ void SetFuncState(uint8_t Func, uint8_t state) {
     Serial.println(state, DEC);
 #endif
 
+#if SOUND_FEATURE == 1
+    SetFuncStateSound(Func, state);
+#endif // SOUND_FEATURE == 1
+
     uint8_t value_ = Dcc.getCV(CV_AUX_FN_ASSIGNMENT_BASE + Func);
 
     for (uint8_t i_ = 0; i_ < NUM_OUTPUTS; i_++) {
@@ -302,44 +293,6 @@ void SetFuncState(uint8_t Func, uint8_t state) {
         }
 
     }
-
-#ifdef sDecoder
-
-    uint8_t sound_ = Dcc.getCV(CV_SND_FN_ASSIGNMENT_BASE + Func);
-
-    switch (sound_) {
-    case 0: // do nothing
-        break;
-
-    case 250:   // Mute, unmute
-        if (state) {
-            newVolume = 0;
-        }
-        else {
-            newVolume = Dcc.getCV(CV_SND_VOLUME);
-        }
-        break;
-    case 251:   // Volume up
-        if ((lastVolume == newVolume) && (state)) {
-            newVolume++;
-            if (newVolume > 30)
-                newVolume = 30;
-        }
-        break;
-    case 252:   // Volume down
-        if ((lastVolume == newVolume) && (state)) {
-            newVolume--;
-            if (newVolume < 1)
-                newVolume = 1;
-        }
-        break;
-    default: // Play sound
-        if ((state) && (lastSound != value_))
-            newSound = value_;
-
-    }
-#endif // sDecoder
-
 }
 
 // This call-back function is called whenever we receive a DCC Packet
@@ -384,15 +337,11 @@ void beginDCC() {
 
     Aux[AUX1].SetAutoOff(Dcc.getCV(CV_AUX1_AUTO_OFF));
     Aux[AUX2].SetAutoOff(Dcc.getCV(CV_AUX2_AUTO_OFF));
-    Aux[AUX3].SetAutoOff(Dcc.getCV(CV_AUX3_AUTO_OFF));
-    Aux[AUX4].SetAutoOff(Dcc.getCV(CV_AUX4_AUTO_OFF));
-    Aux[AUX5].SetAutoOff(Dcc.getCV(CV_AUX5_AUTO_OFF));
+
 
     Aux[AUX1].SetFunction(Dcc.getCV(CV_AUX1_DIR), Dcc.getCV(CV_AUX1_MODE), Dcc.getCV(CV_AUX1_TIME_ON), Dcc.getCV(CV_AUX1_TIME_OFF));
     Aux[AUX2].SetFunction(Dcc.getCV(CV_AUX2_DIR), Dcc.getCV(CV_AUX2_MODE), Dcc.getCV(CV_AUX2_TIME_ON), Dcc.getCV(CV_AUX2_TIME_OFF));
-    Aux[AUX3].SetFunction(Dcc.getCV(CV_AUX3_DIR), Dcc.getCV(CV_AUX3_MODE), Dcc.getCV(CV_AUX3_TIME_ON), Dcc.getCV(CV_AUX3_TIME_OFF));
-    Aux[AUX4].SetFunction(Dcc.getCV(CV_AUX4_DIR), Dcc.getCV(CV_AUX4_MODE), Dcc.getCV(CV_AUX4_TIME_ON), Dcc.getCV(CV_AUX4_TIME_OFF));
-    Aux[AUX5].SetFunction(Dcc.getCV(CV_AUX5_DIR), Dcc.getCV(CV_AUX5_MODE), Dcc.getCV(CV_AUX5_TIME_ON), Dcc.getCV(CV_AUX5_TIME_OFF));
+    
 
     if (Dcc.getCV(CV_AUX1_MODE) == 3) {
         Aux[AUX1].SetAutoOff(Dcc.getCV(CV_AUX1_AUTO_OFF));
@@ -400,15 +349,31 @@ void beginDCC() {
     if (Dcc.getCV(CV_AUX2_MODE) == 3) {
         Aux[AUX2].SetAutoOff(Dcc.getCV(CV_AUX2_AUTO_OFF));
     }
+
+
+#if (CAR_DECODER == 1) || (SOUND_FEATURE == 1)
+    Aux[AUX3].SetAutoOff(Dcc.getCV(CV_AUX3_AUTO_OFF));
+    Aux[AUX3].SetFunction(Dcc.getCV(CV_AUX3_DIR), Dcc.getCV(CV_AUX3_MODE), Dcc.getCV(CV_AUX3_TIME_ON), Dcc.getCV(CV_AUX3_TIME_OFF));
     if (Dcc.getCV(CV_AUX3_MODE) == 3) {
         Aux[AUX3].SetAutoOff(Dcc.getCV(CV_AUX3_AUTO_OFF));
     }
+#endif
+
+#if CAR_DECODER == 1
+    Aux[AUX4].SetAutoOff(Dcc.getCV(CV_AUX4_AUTO_OFF));
+    Aux[AUX5].SetAutoOff(Dcc.getCV(CV_AUX5_AUTO_OFF));
+
+    Aux[AUX4].SetFunction(Dcc.getCV(CV_AUX4_DIR), Dcc.getCV(CV_AUX4_MODE), Dcc.getCV(CV_AUX4_TIME_ON), Dcc.getCV(CV_AUX4_TIME_OFF));
+    Aux[AUX5].SetFunction(Dcc.getCV(CV_AUX5_DIR), Dcc.getCV(CV_AUX5_MODE), Dcc.getCV(CV_AUX5_TIME_ON), Dcc.getCV(CV_AUX5_TIME_OFF));
+
     if (Dcc.getCV(CV_AUX4_MODE) == 3) {
         Aux[AUX4].SetAutoOff(Dcc.getCV(CV_AUX4_AUTO_OFF));
     }
     if (Dcc.getCV(CV_AUX5_MODE) == 3) {
         Aux[AUX5].SetAutoOff(Dcc.getCV(CV_AUX5_AUTO_OFF));
     }
+
+#endif // CAR_DECODER == 1
 
     // Read the current CV values for vStart and vHigh
     vStart = Dcc.getCV(CV_VSTART);
@@ -460,13 +425,15 @@ void setupDCC() {
     Aux[AUX2].SetPinPWM(LED_PIN_REV); // AUX 2
     Aux[AUX2].off();
 
+#if (CAR_DECODER == 1) || (SOUND_FEATURE == 1)
     Aux[AUX3].SetPin(LED_PIN_AUX3);
     Aux[AUX3].off();
+#endif
 
-#if FUNC_DECODER == 1
+#if CAR_DECODER == 1
     Aux[AUX4].SetPin(LED_PIN_AUX4);
     Aux[AUX4].off();
-#endif // FUNC_DECODER == 1
+#endif // CAR_DECODER == 1
 
 #endif 
 

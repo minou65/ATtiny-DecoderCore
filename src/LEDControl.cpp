@@ -1,4 +1,5 @@
 #include "LEDControl.h"
+#include "DecoderCoreConfig.h"
 
 LED::LED() :
 	_startTime(0),
