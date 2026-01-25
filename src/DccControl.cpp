@@ -3,6 +3,8 @@
 
 #include "ATtiny_DecoderCore.h"
 
+// Include default pin configuration (can be overridden by project PinConfig.h)
+#include "PinConfig_Default.h"
 
 #include "CVConfig.h"
 #include "LEDControl.h"
