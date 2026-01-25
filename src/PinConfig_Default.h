@@ -14,19 +14,19 @@
 #endif
 
 #ifndef LED_PIN_FWD
-#define LED_PIN_FWD     0   // AUX 1
+#define LED_PIN_FWD     -1   // AUX 1
 #endif
 
 #ifndef LED_PIN_REV
-#define LED_PIN_REV     1   // AUX 2
+#define LED_PIN_REV     -1   // AUX 2
 #endif
 
 #ifndef LED_PIN_AUX3
-#define LED_PIN_AUX3    4   // AUX 3
+#define LED_PIN_AUX3    -1   // AUX 3
 #endif
 
 #ifndef LED_PIN_AUX4
-#define LED_PIN_AUX4	3	// AUX 4
+#define LED_PIN_AUX4	-1	// AUX 4
 #endif
 
 #ifndef DCC_ACK_PIN
@@ -34,7 +34,7 @@
 #endif
 
 #ifndef NUM_OUTPUTS
-#define NUM_OUTPUTS 4
+#define NUM_OUTPUTS		0
 #endif
 
 #endif // _PINCONFIG_DEFAULT_h
