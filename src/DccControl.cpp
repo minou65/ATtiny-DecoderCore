@@ -1,4 +1,3 @@
-
 #include "DccControl.h"
 
 #include "ATtiny_DecoderCore.h"
@@ -13,7 +12,7 @@
 #include <Arduino.h>
 
 NmraDcc  Dcc;
-LED Aux[5];
+LED Aux[NUM_OUTPUTS];
 
 void SetFuncState(uint8_t Func, uint8_t state);
 
@@ -41,8 +40,8 @@ uint8_t AllwaysOn;
 #define AUX5 4
 
 uint8_t FactoryDefaultCVIndex = 0;
-unsigned long lastDCCTime = millis();        // when we last recived a DCC signal
-unsigned long currentDCCInterval = 100;
+uint16_t lastDCCTime = millis();        // when we last recived a DCC signal
+uint8_t currentDCCInterval = 100;
 
 // This call-back function is called when a CV Value changes so we can update CVs we're using
 void notifyCVChange(uint16_t CV, uint8_t Value) {
@@ -69,17 +68,17 @@ void notifyCVChange(uint16_t CV, uint8_t Value) {
 
 #if SOUND_FEATURE == 1
     case CV_SND_VOLUME:
-        uint8_t volume = Dcc.getCV(CV_SND_VOLUME);
-        if (volume > 30)
-            volume = 30;
-        myDFPlayer.volume(volume);  //Set volume value (0~30).
+        uint8_t volume_ = Dcc.getCV(CV_SND_VOLUME);
+        if (volume_ > 30)
+            volume_ = 30;
+        myDFPlayer.volume(volume_);  //Set volume value (0~30).
         break;
 
     case CV_SND_EQ:
-        uint8_t eq = Dcc.getCV(CV_SND_EQ);
-        if (eq > 5)
-            eq = 5;
-        myDFPlayer.EQ(eq);
+        uint8_t eq_ = Dcc.getCV(CV_SND_EQ);
+        if (eq_ > 5)
+            eq_ = 5;
+        myDFPlayer.EQ(eq_);
         break;
 
 #endif // SOUND_FEATURE == 1
@@ -108,25 +107,24 @@ uint8_t notifyCVRead(uint16_t CV) {
     Serial.print(F(" = "));
 #endif
 
-    uint16_t value = 0;
-
+    uint16_t value_ = 0;
 
     switch (CV) {
     case CV_VERSION_ID:
-        value = DECODER_VERSION;
+        value_ = DECODER_VERSION;
 
     case CV_MANUFACTURER_ID:
-        value = MAN_ID_DIY;
+        value_ = MAN_ID_DIY;
 
     default:
-        value = eeprom_read_byte((uint8_t*)CV);
+        value_ = eeprom_read_byte((uint8_t*)CV);
     }
 
 #ifdef DEBUG_FUNCTIONS
-    Serial.println(value, DEC);
+    Serial.println(value_, DEC);
 #endif // DEBUG_FUNCTIONS
 
-    return value;
+    return value_;
 }
 
 uint8_t notifyCVWrite(uint16_t CV, uint8_t Value) {
@@ -179,8 +177,8 @@ void notifyDccSpeed(uint16_t Addr, DCC_ADDR_TYPE AddrType, uint8_t Speed, DCC_DI
     newSpeed = Speed;
     numSpeedSteps = SpeedSteps;
 
-    for (uint8_t i = 0; i < NUM_OUTPUTS; i++) {
-        Aux[i].newDirection(Dir);
+    for (uint8_t i_ = 0; i_ < NUM_OUTPUTS; i_++) {
+        Aux[i_].newDirection(Dir);
     }
 
 };
@@ -204,13 +202,11 @@ void notifyDccFunc(uint16_t Addr, DCC_ADDR_TYPE AddrType, FN_GROUP FuncGrp, uint
 
     case FN_0_4:
 
-
 #ifdef DEBUG_FUNC
-        uint8_t newLedState = (FuncState & FN_BIT_00) ? 1 : 0;
+        uint8_t newLedState_ = (FuncState & FN_BIT_00) ? 1 : 0;
         Serial.print(" FN 0: ");
-        Serial.println(newLedState);
+        Serial.println(newLedState_);
 #endif
-
 
         // Only process Function 0 in this packet if we're not in Speed Step 14 Mode
         if (Dcc.getCV(CV_29_CONFIG) & CV29_F0_LOCATION) {
@@ -265,9 +261,9 @@ void notifyDccFunc(uint16_t Addr, DCC_ADDR_TYPE AddrType, FN_GROUP FuncGrp, uint
     }
 
     // get AUX state 
-    for (uint8_t i = 0; i < NUM_OUTPUTS; i++) {
+    for (uint8_t i_ = 0; i_ < NUM_OUTPUTS; i_++) {
         // (number & ~(1UL << n)) will clear the nth bit and (x << n) will set the nth bit to x.
-        lastAUXState = (lastAUXState & ~(1UL << i)) | (int(Aux[i].state()) << i);
+        lastAUXState = (lastAUXState & ~(1UL << i_)) | (int(Aux[i_].state()) << i_);
 
     }
 
@@ -294,25 +290,24 @@ void SetFuncState(uint8_t Func, uint8_t state) {
     Serial.println(state, DEC);
 #endif
 
-    uint8_t value = Dcc.getCV(CV_AUX_FN_ASSIGNMENT_BASE + Func);
+    uint8_t value_ = Dcc.getCV(CV_AUX_FN_ASSIGNMENT_BASE + Func);
 
-    for (uint8_t i = 0; i < 5; i++) {
-        if (BIT_CHECK(value, i)) {
-            Aux[i].newState(state);
+    for (uint8_t i_ = 0; i_ < NUM_OUTPUTS; i_++) {
+        if (BIT_CHECK(value_, i_)) {
+            Aux[i_].newState(state);
         }
 
-        if (BIT_CHECK(AllwaysOn, bitmask[i])) {
-            Aux[i].newState(1);
+        if (BIT_CHECK(AllwaysOn, pgm_read_byte(&bitmask[i_]))) {
+            Aux[i_].newState(1);
         }
 
     }
 
 #ifdef sDecoder
 
+    uint8_t sound_ = Dcc.getCV(CV_SND_FN_ASSIGNMENT_BASE + Func);
 
-    uint8_t sound = Dcc.getCV(CV_SND_FN_ASSIGNMENT_BASE + Func);
-
-    switch (sound) {
+    switch (sound_) {
     case 0: // do nothing
         break;
 
@@ -339,12 +334,11 @@ void SetFuncState(uint8_t Func, uint8_t state) {
         }
         break;
     default: // Play sound
-        if ((state) && (lastSound != value))
-            newSound = value;
+        if ((state) && (lastSound != value_))
+            newSound = value_;
 
     }
 #endif // sDecoder
-
 
 }
 
@@ -352,8 +346,8 @@ void SetFuncState(uint8_t Func, uint8_t state) {
 void notifyDccMsg(DCC_MSG* Msg) {
 #ifdef  DEBUG_DCC_MSG
     Serial.print("notifyDccMsg: ");
-    for (uint8_t i = 0; i < Msg->Size; i++) {
-        Serial.print(Msg->Data[i], HEX);
+    for (uint8_t i_ = 0; i_ < Msg->Size; i_++) {
+        Serial.print(Msg->Data[i_], HEX);
         Serial.write(' ');
     }
     Serial.println();
@@ -384,7 +378,6 @@ void beginDCC() {
 #ifdef DEBUG_PRINT   
     Serial.println("initDecoder");
 #endif // DEBUG_PRINT
-
 
     Aux[AUX1].SetBrigthness(Dcc.getCV(CV_AUX1_BRIGHTNESS));
     Aux[AUX2].SetBrigthness(Dcc.getCV(CV_AUX2_BRIGHTNESS));
@@ -431,8 +424,8 @@ void beginDCC() {
 void setupDCC() {
 
 #ifdef EEPROM_Clear
-    for (int i = 0; i < EEPROM.length(); i++) {
-        EEPROM.write(i, 255);
+    for (int i_ = 0; i_ < EEPROM.length(); i_++) {
+        EEPROM.write(i_, 255);
     }
 
 #ifdef DEBUG_PRINT
@@ -459,7 +452,6 @@ void setupDCC() {
     Aux[AUX5].off();
 #endif // FUNC_DECODER == 1
 
-
 #elif defined(__AVR_ATtiny85__)
     // This section defines the Arduino ATTiny85 Pins to use 
     Aux[AUX1].SetPinPWM(LED_PIN_FWD); // AUX 1
@@ -477,7 +469,6 @@ void setupDCC() {
 #endif // FUNC_DECODER == 1
 
 #endif 
-
 
     // Setup which External Interrupt, the Pin it's associated with that we're using and enable the Pull-Up 
 #ifdef digitalPinToInterrupt
@@ -507,18 +498,14 @@ void setupDCC() {
         Serial.println();
 #endif
         // Set the status back
-        for (uint8_t i = 0; i < NUM_OUTPUTS; i++) {
-            Aux[i].newState(BIT_CHECK(lastAUXState, i));
+        for (uint8_t i_ = 0; i_ < NUM_OUTPUTS; i_++) {
+            Aux[i_].newState(BIT_CHECK(lastAUXState, i_));
         }
     }
-
-
-
 
 #ifdef DEBUG_FUNCTIONS
     Serial.println(F("leave setup"));
 #endif // DEBUG_FUNCTIONS
-
 
 }
 
@@ -531,14 +518,14 @@ void loopDCC() {
 #ifdef DEBUG_PRINT
         Serial.println(F("Analog mode"));
 #endif    
-        for (uint8_t i = 0; i < NUM_OUTPUTS; i++) {
-            Aux[i].newState(BIT_CHECK(analogMode, bitmask[i]));
+        for (uint8_t i_ = 0; i_ < NUM_OUTPUTS; i_++) {
+            Aux[i_].newState(BIT_CHECK(analogMode, pgm_read_byte(&bitmask[i_])));
         }
     }
 
     // Handle direction and headlight changes
-    for (uint8_t i = 0; i < NUM_OUTPUTS; i++) {
-        Aux[i].process();
+    for (uint8_t i_ = 0; i_ < NUM_OUTPUTS; i_++) {
+        Aux[i_].process();
     }
 
     // Handle resetting CVs back to Factory Defaults
@@ -548,7 +535,7 @@ void loopDCC() {
 
         // Is this the last Default CV to set? if so re-init zDecoder
         if (FactoryDefaultCVIndex == 0) {
-			beginDCC();
+            beginDCC();
         }
     }
 }

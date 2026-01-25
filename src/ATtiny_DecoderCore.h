@@ -60,7 +60,7 @@
 #define BITMASK_CHECK_ANY(x,y) ((x) & (y))
 
 // Bitmask array
-const uint8_t bitmask[] = { 1, 2, 4, 8, 16 };
+const uint8_t bitmask[] PROGMEM = { 1, 2, 4, 8, 16 };
 
 #endif
 
