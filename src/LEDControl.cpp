@@ -1,87 +1,87 @@
 #include "LEDControl.h"
 
 LED::LED() :
-	m_startTime(0),
-	m_OnTime(0),
-	m_OffTime(0),
-	m_currentInterval(0),
-	m_pin(0),
-	m_Brightness(255),
-	m_flags(0),          // beide Flags (usePWM, State) = false
-	m_mode(1),
-	m_DIR_Mode(0),
-	m_newState(0),
-	m_lastState(0),
-	m_newDirection(0),
-	m_lastDirection(0) {
+	_startTime(0),
+	_OnTime(0),
+	_OffTime(0),
+	_currentInterval(0),
+	_pin(0),
+	_Brightness(255),
+	_flags(0),          // beide Flags (usePWM, State) = false
+	_mode(1),
+	_DIR_Mode(0),
+	_newState(0),
+	_lastState(0),
+	_newDirection(0),
+	_lastDirection(0) {
 
-	pinMode(m_pin, OUTPUT);
+	pinMode(_pin, OUTPUT);
 	off();
 }
 
-LED::LED(uint8_t Pin_) :
-	m_startTime(0),
-	m_OnTime(0),
-	m_OffTime(0),
-	m_currentInterval(0),
-	m_pin(Pin_),
-	m_Brightness(255),
-	m_flags(0),          // beide Flags = false
-	m_mode(1),
-	m_DIR_Mode(0),
-	m_newState(0),
-	m_lastState(0),
-	m_newDirection(0),
-	m_lastDirection(0) {
+LED::LED(uint8_t pin) :
+	_startTime(0),
+	_OnTime(0),
+	_OffTime(0),
+	_currentInterval(0),
+	_pin(pin),
+	_Brightness(255),
+	_flags(0),          // beide Flags = false
+	_mode(1),
+	_DIR_Mode(0),
+	_newState(0),
+	_lastState(0),
+	_newDirection(0),
+	_lastDirection(0) {
 
-	pinMode(m_pin, OUTPUT);
+	pinMode(_pin, OUTPUT);
 	off();
 }
 
-LED::LED(uint8_t Pin_, uint8_t Brightness_) :
-	m_startTime(0),
-	m_OnTime(0),
-	m_OffTime(0),
-	m_currentInterval(0),
-	m_pin(Pin_),
-	m_Brightness(Brightness_),
-	m_flags(0),          // beide Flags = false
-	m_mode(1),
-	m_DIR_Mode(0),
-	m_newState(0),
-	m_lastState(0),
-	m_newDirection(0),
-	m_lastDirection(0) {
+LED::LED(uint8_t pin, uint8_t brightness) :
+	_startTime(0),
+	_OnTime(0),
+	_OffTime(0),
+	_currentInterval(0),
+	_pin(pin),
+	_Brightness(brightness),
+	_flags(0),          // beide Flags = false
+	_mode(1),
+	_DIR_Mode(0),
+	_newState(0),
+	_lastState(0),
+	_newDirection(0),
+	_lastDirection(0) {
 
-	pinMode(m_pin, OUTPUT);
+	pinMode(_pin, OUTPUT);
 	off();
 }
 
 void LED::process() {
 
-	if (m_lastDirection != m_newDirection) {
-		m_lastDirection = m_newDirection;
+	if (_lastDirection != _newDirection) {
+		_lastDirection = _newDirection;
 	}
 
-	if (m_lastState != m_newState) {
-		m_lastState = m_newState;
-		m_startTime = 0;
-		m_flags &= ~0x02; // State bit löschen
+	if (_lastState != _newState) {
+		_lastState = _newState;
+		_startTime = 0;
+		_flags &= ~0x02; // State bit löschen
 	}
 
-	switch (m_mode) {
+	switch (_mode) {
 
 	case 1:	// On / Off
 		// DIR_BIT_REV
-		if ((m_lastDirection == m_DIR_Mode) && (state())) {
+		if ((_lastDirection == _DIR_Mode) && (state())) {
 			off();
 		}
 		// DIR_BIT_FWD
-		else if ((m_lastDirection != m_DIR_Mode) && (state())) {
+		else if ((_lastDirection != _DIR_Mode) && (state())) {
 			on();
 		}
 		// DIR_BIT_BOTH
-		else if ((m_DIR_Mode == DIR_BIT_BOTH) && (state())) {
+		else if ((_DIR_Mode == DIR_BIT_BOTH) && (state())) {
 			on();
 		}
 		// off
@@ -98,46 +98,44 @@ void LED::process() {
 		}
 
 		// do nothing if wrong direction
-		if (!((m_lastDirection == m_DIR_Mode) || (m_DIR_Mode == DIR_BIT_BOTH))) {
+		if (!((_lastDirection == _DIR_Mode) || (_DIR_Mode == DIR_BIT_BOTH))) {
 			off();
 			return;
 		}
 
-
 		// if time to do something, do it
-		if (millis() - m_startTime >= m_currentInterval) {
-			if (!(m_flags & 0x02)) {
+		if (millis() - _startTime >= _currentInterval) {
+			if (!(_flags & 0x02)) {
 				on();
-				m_currentInterval = m_OnTime;
+				_currentInterval = _OnTime;
 			}
 			else {
 				off();
-				m_currentInterval = m_OffTime;
+				_currentInterval = _OffTime;
 			}
-			m_flags ^= 0x02;
+			_flags ^= 0x02;
 		} // end of if
-
 
 		break;
 
 	case 3:
 		// DIR_BIT_REV
-		if ((m_lastDirection == m_DIR_Mode) && (state())) {
+		if ((_lastDirection == _DIR_Mode) && (state())) {
 			// off();
 		}
 		// DIR_BIT_FWD
-		else if ((m_lastDirection != m_DIR_Mode) && (state())) {
-			if (!(m_flags & 0x02)) {
+		else if ((_lastDirection != _DIR_Mode) && (state())) {
+			if (!(_flags & 0x02)) {
 				on();
-				m_flags |= 0x02;  // m_State = 1;
+				_flags |= 0x02;  // _State = 1;
 			}
 
 		}
 		// DIR_BIT_BOTH
-		else if ((m_DIR_Mode == DIR_BIT_BOTH) && (state())) {
-			if (!(m_flags & 0x02)) {
+		else if ((_DIR_Mode == DIR_BIT_BOTH) && (state())) {
+			if (!(_flags & 0x02)) {
 				on();
-				m_flags |= 0x02;  // m_State = 1;
+				_flags |= 0x02;  // _State = 1;
 			}
 		}
 		// off
@@ -146,76 +144,75 @@ void LED::process() {
 		}
 
 		// disable if time
-		if (millis() - m_startTime >= m_currentInterval) {
+		if (millis() - _startTime >= _currentInterval) {
 			off();
 		}
 		break;
 
 	default:
-		m_mode = 1;
+		_mode = 1;
 
 	}
 
 }
 
 void LED::on() {
-	m_startTime = millis();
+	_startTime = millis();
 
-	if (m_flags & 0x01) { // usePWM bit prüfen
-		analogWrite(m_pin, m_Brightness);
+	if (_flags & 0x01) { // usePWM bit prüfen
+		analogWrite(_pin, _Brightness);
 	}
 	else {
-		digitalWrite(m_pin, HIGH);
+		digitalWrite(_pin, HIGH);
 	}
 }
 
 void LED::off() {
-	m_startTime = millis();
-	digitalWrite(m_pin, LOW);
+	_startTime = millis();
+	digitalWrite(_pin, LOW);
 }
 
-void LED::newState(uint8_t State_) {
-	m_newState = State_;
+void LED::newState(uint8_t state) {
+	_newState = state;
 }
 
-void LED::newDirection(uint8_t DIR_) {
-	m_newDirection = DIR_;
+void LED::newDirection(uint8_t dir) {
+	_newDirection = dir;
 }
 
 bool LED::state() {
-	return m_lastState == 1;
+	return _lastState == 1;
 }
 
-void LED::SetPin(uint8_t Pin_) {
-	m_pin = Pin_;
-	pinMode(m_pin, OUTPUT);
-	digitalWrite(m_pin, m_lastState);
+void LED::SetPin(uint8_t pin) {
+	_pin = pin;
+	pinMode(_pin, OUTPUT);
+	digitalWrite(_pin, _lastState);
 }
 
-void LED::SetPinPWM(uint8_t Pin_) {
-	m_flags |= 0x01; // usePWM bit setzen
-	SetPin(Pin_);
+void LED::SetPinPWM(uint8_t pin) {
+	_flags |= 0x01; // usePWM bit setzen
+	SetPin(pin);
 }
 
-void LED::SetBrigthness(uint8_t Brightness_) {
-	if (Brightness_ == 0)
-		Brightness_ = 1;
+void LED::SetBrigthness(uint8_t brightness) {
+	if (brightness == 0)
+		brightness = 1;
 
-	m_Brightness = Brightness_;
+	_Brightness = brightness;
 }
 
-void LED::SetAutoOff(uint8_t Delay_) {
-	m_currentInterval = Delay_ * 10;
+void LED::SetAutoOff(uint8_t delay) {
+	_currentInterval = delay * 10;
 }
 
-void LED::SetFunction(uint8_t DIR_, uint8_t Mode_, uint8_t On_, uint8_t Off_) {
-	m_DIR_Mode = DIR_ - 1;
+void LED::SetFunction(uint8_t dir, uint8_t mode, uint8_t on, uint8_t off) {
+	_DIR_Mode = dir - 1;
 
-	uint16_t onTime_ = (uint16_t)On_ * 10;
-	m_OnTime = (onTime_ < On_) ? 65535 : onTime_;
+	uint16_t onTime_ = (uint16_t)on * 10;
+	_OnTime = (onTime_ < on) ? 65535 : onTime_;
 
-	uint16_t offTime_ = (uint16_t)Off_ * 10;
-	m_OffTime = (offTime_ < Off_) ? 65535 : offTime_;
-	m_mode = Mode_;
+	uint16_t offTime_ = (uint16_t)off * 10;
+	_OffTime = (offTime_ < off) ? 65535 : offTime_;
+	_mode = mode;
 }
-
