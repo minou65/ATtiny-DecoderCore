@@ -19,165 +19,114 @@
 #include "DccControl.h"
 
 #include <DFRobotDFPlayerMini.h>
+#if !defined(__AVR_ATmega328P__)
 #include <SoftwareSerial.h>
-#include <Arduino.h>
-
-uint8_t lastVolume = 0;
-uint8_t newVolume = 0;
-
-uint8_t lastSound = 0;
-uint8_t newSound = 0;
-
-SoftwareSerial mySoftwareSerial(RX_PIN, TX_PIN); // RX, TX
-DFRobotDFPlayerMini myDFPlayer;
-
-void SetFuncStateSound(uint8_t Func, uint8_t state) {
-#ifdef DEBUG_FUNCTIONS
-    Serial.print("SetFuncState: Func: ");
-    Serial.print(Func, DEC);
-    Serial.print("  State: ");
-    Serial.println(state, DEC);
+SoftwareSerial mySoftwareSerial(RX_PIN, TX_PIN);
 #endif
 
-    uint8_t value_ = Dcc.getCV(CV_AUX_FN_ASSIGNMENT_BASE + Func);
-    uint8_t sound_ = Dcc.getCV(CV_SND_FN_ASSIGNMENT_BASE + Func);
+DFRobotDFPlayerMini myDFPlayer;
 
-    switch (sound_) {
-    case 0: // do nothing
-        break;
+static uint32_t functionStates;
+static uint8_t volume;
+static uint8_t sentVolume = 255;
+static uint8_t equalizer;
+static uint8_t sentEqualizer = 255;
+static uint8_t pendingSound;
+static bool soundPending;
+static bool muted;
+static bool loopEnabled;
+static unsigned long soundStartTime;
 
-    case 250:   // Mute, unmute
-        if (state) {
-            newVolume = 0;
-        }
-        else {
-            newVolume = Dcc.getCV(CV_SND_VOLUME);
-        }
-        break;
-    case 251:   // Volume up
-        if ((lastVolume == newVolume) && (state)) {
-            newVolume++;
-            if (newVolume > 30)
-                newVolume = 30;
-        }
-        break;
-    case 252:   // Volume down
-        if ((lastVolume == newVolume) && (state)) {
-            newVolume--;
-            if (newVolume < 1)
-                newVolume = 1;
-        }
-        break;
-    default: // Play sound
-        if ((state) && (lastSound != value_))
-            newSound = value_;
+void SetFuncStateSound(uint8_t Func, uint8_t state) {
+    if (Func > 28)
+        return;
 
+    const uint32_t mask = 1UL << Func;
+    const bool active = state != 0;
+    if (((functionStates & mask) != 0) == active)
+        return;
+    if (active)
+        functionStates |= mask;
+    else
+        functionStates &= ~mask;
+
+    const uint8_t sound = Dcc.getCV(CV_SND_FN_ASSIGNMENT_BASE + Func);
+    if (sound == 250) {
+        muted = active;
+    } else if (active && sound == 251) {
+        if (volume < 30)
+            ++volume;
+    } else if (active && sound == 252) {
+        if (volume > 0)
+            --volume;
+    } else if (active && sound >= 1 && sound <= 240) {
+        pendingSound = sound;
+        soundPending = true;
     }
 }
 
 void notifyCVChangeSound(uint16_t CV, uint8_t Value) {
-    switch (CV) {
-        // case CV_MANUFACTURER_ID:
-        // break;
-    case CV_SND_VOLUME:
-        uint8_t volume_ = Dcc.getCV(CV_SND_VOLUME);
-        if (volume_ > 30)
-            volume_ = 30;
-        myDFPlayer.volume(volume_);  //Set volume value (0~30).
-        break;
-
-    case CV_SND_EQ:
-        uint8_t eq_ = Dcc.getCV(CV_SND_EQ);
-        if (eq_ > 5)
-            eq_ = 5;
-        myDFPlayer.EQ(eq_);
-        break;
-    }
+    if (CV == CV_SND_VOLUME)
+        volume = Value > 30 ? 30 : Value;
+    else if (CV == CV_SND_EQ)
+        equalizer = Value > 5 ? 5 : Value;
 }
 
 void setupSound() {
+#if defined(__AVR_ATmega328P__)
+    Serial.begin(9600);
+    myDFPlayer.begin(Serial, false, false);
+#else
     mySoftwareSerial.begin(9600);
-
-#ifdef DEBUG_PRINT
-    Serial.println();
-    Serial.println(F("DFRobot DFPlayer Mini Demo"));
-    Serial.println(F("Initializing DFPlayer ... (May take 3~5 seconds)"));
-#endif // DEBUG_PRINT
-
-    if (!myDFPlayer.begin(mySoftwareSerial, false)) {  //Use softwareSerial to communicate with mp3.
-
-#ifdef DEBUG_PRINT
-        Serial.println(F("Unable to begin:"));
-        Serial.println(F("1.Please recheck the connection!"));
-        Serial.println(F("2.Please insert the SD card!"));
-#endif // DEBUG_PRINT
-
-        while (true);
-    }
-
-#ifdef DEBUG_PRINT
-    Serial.println(F("DFPlayer Mini online."));
-#endif // DEBUG_PRINT
-
-    myDFPlayer.setTimeOut(500); //Set serial communictaion time out 500ms
-
-    // set volume
-    uint8_t volume_ = Dcc.getCV(CV_SND_VOLUME);
-    if (volume_ > 30)
-        volume_ = 30;
-    myDFPlayer.volume(volume_);  //Set volume value (0~30).
-
-    // set EQ
-    uint8_t eq_ = Dcc.getCV(CV_SND_EQ);
-    if (eq_ > 5)
-        eq_ = 5;
-    myDFPlayer.EQ(eq_);
-
-    //----Set device we use SD as default----
-    myDFPlayer.outputDevice(DFPLAYER_DEVICE_SD);
-
+    myDFPlayer.begin(mySoftwareSerial, false, false);
+#endif
+    const uint8_t configuredVolume = Dcc.getCV(CV_SND_VOLUME);
+    const uint8_t configuredEq = Dcc.getCV(CV_SND_EQ);
+    volume = configuredVolume > 30 ? 30 : configuredVolume;
+    equalizer = configuredEq > 5 ? 5 : configuredEq;
+    soundStartTime = millis();
 }
 
 void loopSound() {
-    if (lastVolume != newVolume) {
-        lastVolume = newVolume;
-        myDFPlayer.volume(lastVolume);
+    if (millis() - soundStartTime < 3000)
+        return;
+
+    const uint8_t targetVolume = muted ? 0 : volume;
+    if (sentVolume != targetVolume) {
+        myDFPlayer.volume(targetVolume);
+        sentVolume = targetVolume;
+        return;
     }
+    if (sentEqualizer != equalizer) {
+        myDFPlayer.EQ(equalizer);
+        sentEqualizer = equalizer;
+        return;
+    }
+    if (!soundPending)
+        return;
 
-    if (lastSound != newSound) {
-        lastSound = newSound;
-        if ((lastSound >= 1) && (lastSound <= 100)) {
-            myDFPlayer.play(lastSound);
-
+    const uint8_t sound = pendingSound;
+    soundPending = false;
+    if (sound <= 100) {
+        if (loopEnabled) {
+            myDFPlayer.disableLoop();
+            loopEnabled = false;
         }
-        else if ((lastSound >= 101) && (lastSound <= 200)) {
-            myDFPlayer.advertise(lastSound);
-
-        }
-        else if ((lastSound >= 201) && (lastSound <= 240)) {
-            myDFPlayer.loop(lastSound);
-
-        }
+        myDFPlayer.playMp3Folder(sound);
+    } else if (sound <= 200) {
+        myDFPlayer.advertise(sound);
+    } else {
+        myDFPlayer.playMp3Folder(sound);
+        myDFPlayer.enableLoop();
+        loopEnabled = true;
     }
 }
-
 
 #else
 
-void setupSound() {
-    // Sound feature disabled
-}
+void setupSound() {}
+void loopSound() {}
+void SetFuncStateSound(uint8_t Func, uint8_t state) {}
+void notifyCVChangeSound(uint16_t CV, uint8_t Value) {}
 
-void loopSound() {
-    // Sound feature disabled
-}
-
-void SetFuncStateSound(uint8_t Func, uint8_t state){
-    // Sound feature disabled
-}
-
-void notifyCVChangeSound(uint16_t CV, uint8_t Value){
-    // Sound feature disabled
-}
-    
-#endif // SOUND_FEATURE == 1
+#endif
