@@ -121,6 +121,10 @@ uint8_t notifyCVWrite(uint16_t CV, uint8_t Value) {
     Serial.println(Value, DEC);
 #endif
 
+    static bool restoringLockedCV29 = false;
+    if (restoringLockedCV29)
+        return eeprom_read_byte((uint8_t*)CV);
+
     if ((Dcc.getCV(CV_DECODER_CARRIER) == Dcc.getCV(CV_DECODER_UNLOCK)) || CV == CV_DECODER_UNLOCK || CV == CV_AUX_State) {
 
 #ifdef DEBUG_FUNCTIONS
@@ -136,6 +140,14 @@ uint8_t notifyCVWrite(uint16_t CV, uint8_t Value) {
         return eeprom_read_byte((uint8_t*)CV);
 
     };
+    if (CV == CV_29_CONFIG) {
+        uint8_t currentValue = eeprom_read_byte((uint8_t*)CV);
+        // NmraDcc updates its CV29 cache before calling notifyCVWrite.
+        restoringLockedCV29 = true;
+        Dcc.setCV(CV, currentValue);
+        restoringLockedCV29 = false;
+        return currentValue;
+    }
     return 0;
 };
 
@@ -158,6 +170,9 @@ void notifyDccSpeed(uint16_t Addr, DCC_ADDR_TYPE AddrType, uint8_t Speed, DCC_DI
     Serial.print(" Dir: ");
     Serial.println((Dir == DCC_DIR_FWD) ? "Forward" : "Reverse");
 #endif
+
+    if (Dcc.getCV(CV_29_CONFIG) & CV29_LOCO_DIR)
+        Dir = (Dir == DCC_DIR_FWD) ? DCC_DIR_REV : DCC_DIR_FWD;
 
     newDirection = Dir;
     newSpeed = Speed;
