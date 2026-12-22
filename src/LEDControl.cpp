@@ -99,7 +99,7 @@ void LED::process() {
 		}
 
 		// do nothing if wrong direction
-		if (!((_lastDirection == _DIR_Mode) || (_DIR_Mode == DIR_BIT_BOTH))) {
+		if (!((_lastDirection != _DIR_Mode) || (_DIR_Mode == DIR_BIT_BOTH))) {
 			off();
 			return;
 		}
@@ -145,7 +145,7 @@ void LED::process() {
 		}
 
 		// disable if time
-		if (millis() - _startTime >= _currentInterval) {
+		if (_currentInterval > 0 && millis() - _startTime >= _currentInterval) {
 			off();
 		}
 		break;
