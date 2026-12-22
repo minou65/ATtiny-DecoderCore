@@ -4,9 +4,17 @@
 #include "ATtiny_DecoderCore.h"
 
 // Include default pin configuration (can be overridden by project PinConfig.h)
+#if USE_DEFAULT_CVCONFIG == 0
+#include "CVConfig.h"
+#endif
+#include "CVConfig_Default.h"
+
+
+#if USE_DEFAULT_PINCONFIG == 0
+#include "PinConfig.h"
+#endif
 #include "PinConfig_Default.h"
 
-#include "CVConfig.h"
 #include "LEDControl.h"
 
 #include <NmraDcc.h>
@@ -21,6 +29,7 @@ void SetFuncState(uint8_t Func, uint8_t state);
 
 uint8_t lastAUXState = 0;  // Save the State for the Outputs
 bool saveAUXState = false;
+bool saveAUXStatePending = false;
 
 uint8_t newDirection = 0;
 uint8_t lastDirection = 0;
@@ -41,7 +50,7 @@ uint8_t AllwaysOn;
 #define AUX5 4
 
 uint8_t FactoryDefaultCVIndex = 0;
-uint16_t lastDCCTime = millis();        // when we last recived a DCC signal
+unsigned long lastDCCTime = 0;          // when we last received a DCC signal
 uint8_t currentDCCInterval = 100;
 
 // This call-back function is called when a CV Value changes so we can update CVs we're using
@@ -61,6 +70,7 @@ void notifyCVChange(uint16_t CV, uint8_t Value) {
         break;
 
     case CV_DECODER_UNLOCK:
+    case CV_AUX_State:
         break;
 
     case CV_VSTART:
@@ -94,18 +104,7 @@ uint8_t notifyCVRead(uint16_t CV) {
     Serial.print(F(" = "));
 #endif
 
-    uint16_t value_ = 0;
-
-    switch (CV) {
-    case CV_VERSION_ID:
-        value_ = DECODER_VERSION;
-
-    case CV_MANUFACTURER_ID:
-        value_ = MAN_ID_DIY;
-
-    default:
-        value_ = eeprom_read_byte((uint8_t*)CV);
-    }
+    uint8_t value_ = eeprom_read_byte((uint8_t*)CV);
 
 #ifdef DEBUG_FUNCTIONS
     Serial.println(value_, DEC);
@@ -247,22 +246,8 @@ void notifyDccFunc(uint16_t Addr, DCC_ADDR_TYPE AddrType, FN_GROUP FuncGrp, uint
         break;
     }
 
-    // get AUX state 
-    for (uint8_t i_ = 0; i_ < NUM_OUTPUTS; i_++) {
-        // (number & ~(1UL << n)) will clear the nth bit and (x << n) will set the nth bit to x.
-        lastAUXState = (lastAUXState & ~(1UL << i_)) | (int(Aux[i_].state()) << i_);
-
-    }
-
-#ifdef DEBUG_FUNC2
-    Serial.print(F("AUX State: "));
-    Serial.print(lastAUXState, BIN);
-
-    Serial.println();
-#endif
-
     if (saveAUXState)
-        Dcc.setCV(CV_AUX_State, lastAUXState);
+        saveAUXStatePending = true;
 
 #ifdef DEBUG_FUNCTIONS
     Serial.println();
@@ -286,10 +271,6 @@ void SetFuncState(uint8_t Func, uint8_t state) {
     for (uint8_t i_ = 0; i_ < NUM_OUTPUTS; i_++) {
         if (BIT_CHECK(value_, i_)) {
             Aux[i_].newState(state);
-        }
-
-        if (BIT_CHECK(AllwaysOn, pgm_read_byte(&bitmask[i_]))) {
-            Aux[i_].newState(1);
         }
 
     }
@@ -351,7 +332,7 @@ void beginDCC() {
     }
 
 
-#if (CAR_DECODER == 1) || (SOUND_FEATURE == 1)
+#if ((CAR_DECODER == 1) || (SOUND_FEATURE == 1)) && (NUM_OUTPUTS > 2)
     Aux[AUX3].SetAutoOff(Dcc.getCV(CV_AUX3_AUTO_OFF));
     Aux[AUX3].SetFunction(Dcc.getCV(CV_AUX3_DIR), Dcc.getCV(CV_AUX3_MODE), Dcc.getCV(CV_AUX3_TIME_ON), Dcc.getCV(CV_AUX3_TIME_OFF));
     if (Dcc.getCV(CV_AUX3_MODE) == 3) {
@@ -359,21 +340,21 @@ void beginDCC() {
     }
 #endif
 
-#if CAR_DECODER == 1
+#if (CAR_DECODER == 1) && (NUM_OUTPUTS > 3)
     Aux[AUX4].SetAutoOff(Dcc.getCV(CV_AUX4_AUTO_OFF));
-    Aux[AUX5].SetAutoOff(Dcc.getCV(CV_AUX5_AUTO_OFF));
-
     Aux[AUX4].SetFunction(Dcc.getCV(CV_AUX4_DIR), Dcc.getCV(CV_AUX4_MODE), Dcc.getCV(CV_AUX4_TIME_ON), Dcc.getCV(CV_AUX4_TIME_OFF));
-    Aux[AUX5].SetFunction(Dcc.getCV(CV_AUX5_DIR), Dcc.getCV(CV_AUX5_MODE), Dcc.getCV(CV_AUX5_TIME_ON), Dcc.getCV(CV_AUX5_TIME_OFF));
-
     if (Dcc.getCV(CV_AUX4_MODE) == 3) {
         Aux[AUX4].SetAutoOff(Dcc.getCV(CV_AUX4_AUTO_OFF));
     }
+#endif
+
+#if (CAR_DECODER == 1) && (NUM_OUTPUTS > 4)
+    Aux[AUX5].SetAutoOff(Dcc.getCV(CV_AUX5_AUTO_OFF));
+    Aux[AUX5].SetFunction(Dcc.getCV(CV_AUX5_DIR), Dcc.getCV(CV_AUX5_MODE), Dcc.getCV(CV_AUX5_TIME_ON), Dcc.getCV(CV_AUX5_TIME_OFF));
     if (Dcc.getCV(CV_AUX5_MODE) == 3) {
         Aux[AUX5].SetAutoOff(Dcc.getCV(CV_AUX5_AUTO_OFF));
     }
-
-#endif // CAR_DECODER == 1
+#endif
 
     // Read the current CV values for vStart and vHigh
     vStart = Dcc.getCV(CV_VSTART);
@@ -406,16 +387,20 @@ void setupDCC() {
     Aux[AUX2].SetPinPWM(LED_PIN_REV); // AUX 2
     Aux[AUX2].off();
 
+#if NUM_OUTPUTS > 2
     Aux[AUX3].SetPin(LED_PIN_AUX3);
     Aux[AUX3].off();
+#endif
 
-#if FUNC_DECODER == 1
+#if (FUNC_DECODER == 1) && (NUM_OUTPUTS > 3)
     Aux[AUX4].SetPin(LED_PIN_AUX4);
     Aux[AUX4].off();
+#endif
 
+#if (FUNC_DECODER == 1) && (NUM_OUTPUTS > 4)
     Aux[AUX5].SetPin(LED_PIN_AUX5);
     Aux[AUX5].off();
-#endif // FUNC_DECODER == 1
+#endif
 
 #elif defined(__AVR_ATtiny85__)
     // This section defines the Arduino ATTiny85 Pins to use 
@@ -425,12 +410,12 @@ void setupDCC() {
     Aux[AUX2].SetPinPWM(LED_PIN_REV); // AUX 2
     Aux[AUX2].off();
 
-#if (CAR_DECODER == 1) || (SOUND_FEATURE == 1)
+#if ((CAR_DECODER == 1) || (SOUND_FEATURE == 1)) && (NUM_OUTPUTS > 2)
     Aux[AUX3].SetPin(LED_PIN_AUX3);
     Aux[AUX3].off();
 #endif
 
-#if CAR_DECODER == 1
+#if (CAR_DECODER == 1) && (NUM_OUTPUTS > 3)
     Aux[AUX4].SetPin(LED_PIN_AUX4);
     Aux[AUX4].off();
 #endif // CAR_DECODER == 1
@@ -445,7 +430,7 @@ void setupDCC() {
 #endif // digitalPinToInterrupt
 
     // Call the main DCC Init function to enable the DCC Receiver
-    Dcc.init(MAN_ID_DIY, 10, FLAGS_MY_ADDRESS_ONLY | FLAGS_AUTO_FACTORY_DEFAULT, 0);
+    Dcc.init(MAN_ID_DIY, DECODER_VERSION, FLAGS_MY_ADDRESS_ONLY | FLAGS_AUTO_FACTORY_DEFAULT, 0);
 
 #ifdef FactoryDefaults
     notifyCVResetFactoryDefault();
@@ -486,19 +471,32 @@ void loopDCC() {
         Serial.println(F("Analog mode"));
 #endif    
         for (uint8_t i_ = 0; i_ < NUM_OUTPUTS; i_++) {
-            Aux[i_].newState(BIT_CHECK(analogMode, pgm_read_byte(&bitmask[i_])));
+            Aux[i_].newState(BIT_CHECK(analogMode, i_));
         }
     }
 
     // Handle direction and headlight changes
     for (uint8_t i_ = 0; i_ < NUM_OUTPUTS; i_++) {
+        if (BIT_CHECK(AllwaysOn, i_))
+            Aux[i_].newState(1);
         Aux[i_].process();
+    }
+
+    if (saveAUXStatePending) {
+        saveAUXStatePending = false;
+        lastAUXState = 0;
+        for (uint8_t i_ = 0; i_ < NUM_OUTPUTS; i_++) {
+            if (Aux[i_].state())
+                lastAUXState |= 1U << i_;
+        }
+        Dcc.setCV(CV_AUX_State, lastAUXState);
     }
 
     // Handle resetting CVs back to Factory Defaults
     if (FactoryDefaultCVIndex && Dcc.isSetCVReady()) {
         FactoryDefaultCVIndex--; // Decrement first as initially it is the size of the array 
-        Dcc.setCV(FactoryDefaultCVs[FactoryDefaultCVIndex].CV, FactoryDefaultCVs[FactoryDefaultCVIndex].Value);
+        Dcc.setCV(pgm_read_word(&FactoryDefaultCVs[FactoryDefaultCVIndex].CV),
+                  pgm_read_byte(&FactoryDefaultCVs[FactoryDefaultCVIndex].Value));
 
         // Is this the last Default CV to set? if so re-init zDecoder
         if (FactoryDefaultCVIndex == 0) {
