@@ -17,7 +17,6 @@
 #include "DecoderCoreConfig.h"
 #include "LEDControl.h"
 #include "DccControl.h"
-#include "CVConfig.h"
 #include <NmraDcc.h>
 
 #pragma GCC diagnostic push
