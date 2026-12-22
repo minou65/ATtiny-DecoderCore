@@ -5,6 +5,16 @@
 
 #include "SoundControl.h"
 
+#if USE_DEFAULT_CVCONFIG == 0
+#include "CVConfig.h"
+#endif
+#include "CVConfig_Default.h"
+
+#if USE_DEFAULT_PINCONFIG == 0
+#include "PinConfig.h"
+#endif
+#include "PinConfig_Default.h"
+
 #include "ATtiny_DecoderCore.h"
 #include "DccControl.h"
 
