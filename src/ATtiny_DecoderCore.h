@@ -28,12 +28,6 @@
 #include "SoundControl.h"
 #endif // SOUND_FEATURE
 
-#if CAR_DECODER == 1 // cDecoder
-#endif // CAR_DECODER
-
-#if FUNC_DECODER == 1 // fDecoder
-#endif // FUNC_DECODER
-
 // DEFAULT_DECODER_ADDRESS sets the default DCC address for the decoder if not defined elsewhere.
 // DECODER_VERSION defines the firmware version of the decoder if not defined elsewhere.
 #ifndef DEFAULT_DECODER_ADDRESS
