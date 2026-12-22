@@ -332,7 +332,7 @@ void beginDCC() {
     }
 
 
-#if ((CAR_DECODER == 1) || (SOUND_FEATURE == 1)) && (NUM_OUTPUTS > 2)
+#if NUM_OUTPUTS > 2
     Aux[AUX3].SetAutoOff(Dcc.getCV(CV_AUX3_AUTO_OFF));
     Aux[AUX3].SetFunction(Dcc.getCV(CV_AUX3_DIR), Dcc.getCV(CV_AUX3_MODE), Dcc.getCV(CV_AUX3_TIME_ON), Dcc.getCV(CV_AUX3_TIME_OFF));
     if (Dcc.getCV(CV_AUX3_MODE) == 3) {
@@ -340,7 +340,7 @@ void beginDCC() {
     }
 #endif
 
-#if (CAR_DECODER == 1) && (NUM_OUTPUTS > 3)
+#if NUM_OUTPUTS > 3
     Aux[AUX4].SetAutoOff(Dcc.getCV(CV_AUX4_AUTO_OFF));
     Aux[AUX4].SetFunction(Dcc.getCV(CV_AUX4_DIR), Dcc.getCV(CV_AUX4_MODE), Dcc.getCV(CV_AUX4_TIME_ON), Dcc.getCV(CV_AUX4_TIME_OFF));
     if (Dcc.getCV(CV_AUX4_MODE) == 3) {
@@ -348,7 +348,7 @@ void beginDCC() {
     }
 #endif
 
-#if (CAR_DECODER == 1) && (NUM_OUTPUTS > 4)
+#if NUM_OUTPUTS > 4
     Aux[AUX5].SetAutoOff(Dcc.getCV(CV_AUX5_AUTO_OFF));
     Aux[AUX5].SetFunction(Dcc.getCV(CV_AUX5_DIR), Dcc.getCV(CV_AUX5_MODE), Dcc.getCV(CV_AUX5_TIME_ON), Dcc.getCV(CV_AUX5_TIME_OFF));
     if (Dcc.getCV(CV_AUX5_MODE) == 3) {
@@ -392,12 +392,12 @@ void setupDCC() {
     Aux[AUX3].off();
 #endif
 
-#if (FUNC_DECODER == 1) && (NUM_OUTPUTS > 3)
+#if NUM_OUTPUTS > 3
     Aux[AUX4].SetPin(LED_PIN_AUX4);
     Aux[AUX4].off();
 #endif
 
-#if (FUNC_DECODER == 1) && (NUM_OUTPUTS > 4)
+#if NUM_OUTPUTS > 4
     Aux[AUX5].SetPin(LED_PIN_AUX5);
     Aux[AUX5].off();
 #endif
@@ -410,15 +410,15 @@ void setupDCC() {
     Aux[AUX2].SetPinPWM(LED_PIN_REV); // AUX 2
     Aux[AUX2].off();
 
-#if ((CAR_DECODER == 1) || (SOUND_FEATURE == 1)) && (NUM_OUTPUTS > 2)
+#if NUM_OUTPUTS > 2
     Aux[AUX3].SetPin(LED_PIN_AUX3);
     Aux[AUX3].off();
 #endif
 
-#if (CAR_DECODER == 1) && (NUM_OUTPUTS > 3)
+#if NUM_OUTPUTS > 3
     Aux[AUX4].SetPin(LED_PIN_AUX4);
     Aux[AUX4].off();
-#endif // CAR_DECODER == 1
+#endif
 
 #endif 
 
